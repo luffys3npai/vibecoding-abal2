@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Travel Tycoon - Final Results</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; height: 100vh; margin: 0; background: #f4f4f9; }
+        .main-content { display: flex; flex: 1; overflow: hidden; }
+        .left { flex: 2; padding: 20px; overflow-y: auto; }
+        .right { flex: 1; padding: 20px; background: #fff; border-left: 2px solid #ddd; }
+        table { width: 100%; border-collapse: collapse; background: white; font-size: 18px; }
+        th, td { border: 2px solid #ddd; padding: 12px; text-align: center; }
+        th { background-color: #333; color: white; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; font-size: 18px; border-radius: 8px; border: 2px solid #ccc; box-sizing: border-box; }
+        button { cursor: pointer; color: white; font-weight: bold; border: none; }
+        .btn-add { background-color: #28a745; }
+        .btn-sale { background-color: #007bff; }
+        .btn-timer { background-color: #ff9800; }
+        .btn-win { background-color: #d32f2f; font-size: 24px; padding: 20px; }
+        #timer-container { width: 100%; background: #333; color: white; padding: 20px; text-align: center; font-size: 32px; font-weight: bold; box-sizing: border-box; }
+        
+        #result-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 2000; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; }
+        .modal-content { padding: 40px; background: #222; border-radius: 20px; border: 5px solid #ff9800; }
+        .congrats-text { font-size: 30px; color: #ff9800; }
+        .big-font { font-size: 70px; margin: 10px 0; }
+        .emoji-bar { font-size: 40px; margin-top: 10px; }
+        .btn-next { background-color: #ff9800; font-size: 30px; padding: 20px 40px; width: auto; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="main-content">
+        <div class="left">
+            <h1>🏆 Live Leaderboard</h1>
+            <table>
+                <thead><tr><th>Rank</th><th>Agency</th><th>Start</th><th>Sales</th><th>Final</th></tr></thead>
+                <tbody id="ledgerBody"></tbody>
+            </table>
+        </div>
+        <div class="right">
+            <h1>⏱ Timer Control</h1>
+            <input type="number" id="timerInput" placeholder="Minutes...">
+            <button class="btn-timer" onclick="startTimer()">▶ Start Timer</button>
+            <hr>
+            <h1>🚀 Add Agency</h1>
+            <input type="text" id="newAgencyName" placeholder="Agency Name...">
+            <button class="btn-add" onclick="addAgency()">➕ Add Agency</button>
+            <hr>
+            <h1>💰 Log Sales</h1>
+            <select id="teamSelect"></select>
+            <input type="number" id="saleAmount" placeholder="Amount (PMD)">
+            <button class="btn-sale" onclick="logSale()">✅ Confirm Sale</button>
+            <hr>
+            <button class="btn-win" onclick="startReveal()">🎉 Declare Top 3</button>
+        </div>
+    </div>
+    <div id="timer-container">0:00</div>
+
+    <div id="result-modal">
+        <div class="modal-content">
+            <div class="congrats-text">Congratulations</div>
+            <h1 id="rankLabel"></h1>
+            <div id="winnerName" class="big-font"></div>
+            <div id="emojiBar" class="emoji-bar"></div>
+            <button class="btn-next" onclick="nextReveal()">NEXT ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        let agencies = []; let timeLeft = 0; let timerInterval;
+        let revealIndex = 0; let sortedAgencies = [];
+
+        function startTimer() { clearInterval(timerInterval); timeLeft = document.getElementById('timerInput').value * 60; timerInterval = setInterval(() => { let m = Math.floor(timeLeft / 60); let s = timeLeft % 60; document.getElementById('timer-container').innerText = `${m}:${s.toString().padStart(2, '0')}`; if (timeLeft > 0) timeLeft--; }, 1000); }
+        function addAgency() { const name = document.getElementById('newAgencyName').value; if (name) { agencies.push({ name: name, start: 50, sales: 0 }); updateUI(); document.getElementById('newAgencyName').value = ''; } }
+        function logSale() { const index = document.getElementById('teamSelect').value; const amount = parseFloat(document.getElementById('saleAmount').value); if (!isNaN(amount)) { agencies[index].sales += amount; updateUI(); document.getElementById('saleAmount').value = ''; } }
+        function updateUI() { agencies.sort((a, b) => (b.start + b.sales) - (a.start + a.sales)); const body = document.getElementById('ledgerBody'); const select = document.getElementById('teamSelect'); body.innerHTML = ''; select.innerHTML = ''; agencies.forEach((agency, index) => { body.innerHTML += `<tr><td>${index + 1}</td><td>${agency.name}</td><td>${agency.start}</td><td>${agency.sales}</td><td>${agency.start + agency.sales}</td></tr>`; select.innerHTML += `<option value="${index}">${agency.name}</option>`; }); }
+        
+        function startReveal() {
+            sortedAgencies = [...agencies].sort((a, b) => (b.start + b.sales) - (a.start + a.sales));
+            if (sortedAgencies.length < 3) return alert("Need at least 3 teams!");
+            revealIndex = 2; 
+            document.getElementById('result-modal').style.display = 'flex';
+            showResult();
+        }
+
+        function showResult() {
+            const ranks = ["3rd Place 🥉", "2nd Place 🥈", "1st Place 🥇"];
+            const emojiCounts = [3, 6, 9];
+            const rankIndex = 2 - revealIndex;
+            
+            document.getElementById('rankLabel').innerText = ranks[rankIndex];
+            document.getElementById('winnerName').innerText = sortedAgencies[revealIndex].name;
+            document.getElementById('emojiBar').innerText = "🔥".repeat(emojiCounts[rankIndex]);
+            
+            confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 } });
+        }
+
+        function nextReveal() {
+            revealIndex--;
+            if (revealIndex >= 0) {
+                showResult();
+            } else {
+                document.getElementById('result-modal').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
